@@ -1,0 +1,116 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import IdeaCard from '../components/IdeaCard.astro';
+import { SITE } from '../site.config';
+import { url, fmtDate } from '../lib';
+
+const papers = (await getCollection('papers')).sort((a, b) => +b.data.added - +a.data.added);
+const ideas = (await getCollection('ideas')).sort((a, b) => +b.data.added - +a.data.added);
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const reading = await getCollection('reading');
+const projTitle = Object.fromEntries(projects.map((p) => [p.id, p.data.title]));
+
+const path = papers.filter((p) => p.data.featured).sort((a, b) => a.data.featured! - b.data.featured!);
+const active = projects.filter((p) => p.data.status === 'active');
+const recentIdeas = ideas.filter((i) => i.data.status !== 'dropped').slice(0, 4);
+
+// Everything searchable, in one small index the search box reads
+const clean = (s = '') => s.replace(/[#*_`>\[\]()]/g, ' ').replace(/\s+/g, ' ');
+const index = [
+  ...papers.map((p) => ({ type: 'paper', title: p.data.title, href: url(`papers/${p.id}/`),
+    sub: `${p.data.authors} · ${p.data.year} · ${p.data.theme}`,
+    text: clean([p.data.title, p.data.authors, p.data.venue, p.data.theme, p.data.why, p.data.question, p.data.contributes, p.body].join(' ')) })),
+  ...ideas.map((i) => ({ type: 'idea', title: i.data.title, href: url(`ideas/${i.id}/`),
+    sub: `${i.data.status} · ${fmtDate(i.data.added)}`,
+    text: clean([i.data.title, i.data.status, i.data.tags.join(' '), i.body].join(' ')) })),
+  ...projects.map((p) => ({ type: 'project', title: p.data.title, href: url(`projects/${p.id}/`),
+    sub: p.data.status, text: clean([p.data.title, p.data.summary, p.body].join(' ')) })),
+  ...reading.map((r) => ({ type: 'to read', title: r.data.title, href: r.data.url,
+    sub: r.data.theme, text: clean([r.data.title, r.data.theme, r.data.comment].join(' ')) })),
+];
+---
+<Base>
+  <section class="hero">
+    <h1>{SITE.title}</h1>
+    <p>{SITE.tagline}</p>
+    <label class="search">
+      <span class="skip">Search notes</span>
+      <input id="q" type="search" placeholder="Search papers, ideas, projects…" autocomplete="off" />
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
+    </label>
+    <div class="result-count" id="count" aria-live="polite"></div>
+  </section>
+
+  <section id="results" hidden>
+    <ul class="list-plain" id="results-list"></ul>
+  </section>
+
+  <div id="home-sections">
+    {path.length > 0 && (
+      <section>
+        <h2>Start here</h2>
+        <ol class="path">
+          {path.map((p) => (
+            <li><div><a href={url(`papers/${p.id}/`)}><strong>{p.data.title}</strong></a><p>{p.data.why}</p></div></li>
+          ))}
+        </ol>
+      </section>
+    )}
+
+    {active.length > 0 && (
+      <section>
+        <h2>Working on</h2>
+        <div class="grid">
+          {active.map((p) => (
+            <a class="card" href={url(`projects/${p.id}/`)} style="text-decoration:none">
+              <h3>{p.data.title}</h3>
+              <p class="meta" style="margin-bottom:0">{p.data.summary}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section>
+      <h2>Recent ideas</h2>
+      {recentIdeas.length ? recentIdeas.map((i) => <IdeaCard idea={i} projectTitle={i.data.project && projTitle[i.data.project]} />) : <p class="empty">No ideas yet.</p>}
+      <a class="more" href={url('ideas/')}>All ideas →</a>
+    </section>
+
+    <section>
+      <h2>Recently read</h2>
+      <ul class="list-plain">
+        {papers.slice(0, 5).map((p) => (
+          <li><a href={url(`papers/${p.id}/`)}><strong>{p.data.title}</strong></a>
+            <em>{p.data.authors} · {p.data.year} · {p.data.theme}</em></li>
+        ))}
+      </ul>
+      <a class="more" href={url('papers/')}>All {papers.length} papers →</a>
+    </section>
+  </div>
+
+  <script type="application/json" id="search-index" set:html={JSON.stringify(index)} />
+  <script>
+    type Item = { type: string; title: string; href: string; sub: string; text: string };
+    const index: Item[] = JSON.parse(document.getElementById('search-index')!.textContent!);
+    for (const it of index) it.text = it.text.toLowerCase();
+    const q = document.getElementById('q') as HTMLInputElement;
+    const results = document.getElementById('results')!;
+    const list = document.getElementById('results-list')!;
+    const sections = document.getElementById('home-sections')!;
+    const count = document.getElementById('count')!;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+    q.addEventListener('input', () => {
+      const words = q.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      if (!words.length) { results.hidden = true; sections.hidden = false; count.textContent = ''; return; }
+      const hits = index.filter((it) => words.every((w) => it.text.includes(w)));
+      results.hidden = false; sections.hidden = true;
+      count.textContent = `${hits.length} result${hits.length === 1 ? '' : 's'}`;
+      list.innerHTML = hits.map((h) =>
+        `<li><span class="chip">${esc(h.type)}</span> <a href="${esc(h.href)}"><strong>${esc(h.title)}</strong></a><em>${esc(h.sub)}</em></li>`
+      ).join('');
+    });
+  </script>
+</Base>

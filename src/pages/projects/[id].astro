@@ -1,0 +1,29 @@
+---
+import { getCollection, render } from 'astro:content';
+import Note from '../../layouts/Note.astro';
+import PaperCard from '../../components/PaperCard.astro';
+import IdeaCard from '../../components/IdeaCard.astro';
+import { fmtDate, editLink } from '../../lib';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects');
+  return projects.map((p) => ({ params: { id: p.id }, props: { project: p } }));
+}
+const { project } = Astro.props;
+const d = project.data;
+const { Content } = await render(project);
+const papers = (await getCollection('papers', (p) => p.data.project === project.id)).sort((a, b) => +b.data.added - +a.data.added);
+const ideas = (await getCollection('ideas', (i) => i.data.project === project.id)).sort((a, b) => +b.data.added - +a.data.added);
+---
+<Note title={d.title} back={{ href: 'projects/', label: 'All projects' }} edit={editLink('projects', project.id)}>
+  <div slot="meta">
+    <div class="meta">Started {fmtDate(d.started)}</div>
+    <span class={`chip ${d.status}`}>{d.status}</span>
+  </div>
+  <p><strong>{d.summary}</strong></p>
+  <Content />
+  <h2>Ideas ({ideas.length})</h2>
+  {ideas.length ? ideas.map((i) => <IdeaCard idea={i} projectTitle={d.title} />) : <p class="empty">None linked yet.</p>}
+  <h2>Papers ({papers.length})</h2>
+  {papers.length ? papers.map((p) => <PaperCard paper={p} projectTitle={d.title} />) : <p class="empty">None linked yet.</p>}
+</Note>

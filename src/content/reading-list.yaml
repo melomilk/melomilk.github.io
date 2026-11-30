@@ -1,0 +1,17 @@
+# One entry per paper. Copy a block, change the values. "comment" is optional.
+- id: linear-representation
+  title: The Linear Representation Hypothesis and the Geometry of Large Language Models
+  url: https://arxiv.org/abs/2311.03658
+  theme: Interpretability
+  comment: Background for the refusal-direction work.
+
+- id: models-know-what-they-know
+  title: Language Models (Mostly) Know What They Know
+  url: https://arxiv.org/abs/2207.05221
+  theme: Confidence and calibration
+  comment: Does this hold outside English?
+
+- id: monosemanticity
+  title: "Towards Monosemanticity: Decomposing Language Models With Dictionary Learning"
+  url: https://transformer-circuits.pub/2023/monosemantic-features
+  theme: Interpretability

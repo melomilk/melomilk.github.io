@@ -1,0 +1,66 @@
+---
+// Clickable filter pills + search/sort behaviour for any list of [data-item] cards.
+// attr = which data attribute to filter on (e.g. "theme-tag" or "status")
+interface Props { values: string[]; attr: string; total: number; noun: string }
+const { values, attr, total, noun } = Astro.props;
+---
+<div class="filters" data-attr={attr} data-noun={noun}>
+  <div class="chips" role="group" aria-label="Filter">
+    <button class="filter" aria-pressed="true" data-value="">All</button>
+    {values.map((v) => <button class="filter" aria-pressed="false" data-value={v}>{v}</button>)}
+  </div>
+  <div class="toolbar">
+    <span class="count">{total} {noun}</span>
+    <span>
+      <button type="button" class="sort">Newest first</button>
+      <span class="expand-wrap"> · <button type="button" class="expand">Expand all</button></span>
+    </span>
+  </div>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('.filters').forEach((box) => {
+    const attr = box.dataset.attr!;
+    const noun = box.dataset.noun!;
+    const list = box.parentElement!.querySelector('[data-list]') as HTMLElement; // the list of cards on this page
+    const items = () => Array.from(list.querySelectorAll<HTMLElement>('[data-item]'));
+    const count = box.querySelector('.count')!;
+    let active = '';
+    let newest = true;
+
+    const apply = () => {
+      let shown = 0;
+      items().forEach((el) => {
+        const ok = !active || el.getAttribute(`data-${attr}`) === active;
+        el.hidden = !ok;
+        if (ok) shown++;
+      });
+      count.textContent = `${shown} ${noun}`;
+    };
+
+    box.querySelectorAll<HTMLButtonElement>('.filter').forEach((b) =>
+      b.addEventListener('click', () => {
+        active = b.dataset.value ?? '';
+        box.querySelectorAll('.filter').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        apply();
+      })
+    );
+
+    const sortBtn = box.querySelector<HTMLButtonElement>('.sort')!;
+    sortBtn.addEventListener('click', () => {
+      newest = !newest;
+      sortBtn.textContent = newest ? 'Newest first' : 'Oldest first';
+      items()
+        .sort((a, b) => (newest ? -1 : 1) * a.dataset.date!.localeCompare(b.dataset.date!))
+        .forEach((el) => list.appendChild(el));
+    });
+
+    const expandBtn = box.querySelector<HTMLButtonElement>('.expand')!;
+    if (!list.querySelector('details')) (box.querySelector('.expand-wrap') as HTMLElement).hidden = true;
+    let open = false;
+    expandBtn.addEventListener('click', () => {
+      open = !open;
+      list.querySelectorAll('details').forEach((d) => ((d as HTMLDetailsElement).open = open));
+      expandBtn.textContent = open ? 'Collapse all' : 'Expand all';
+    });
+  });
+</script>

@@ -1,0 +1,20 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { url, fmtDate } from '../lib';
+interface Props { idea: CollectionEntry<'ideas'>; projectTitle?: string }
+const { idea, projectTitle } = Astro.props;
+const d = idea.data;
+// First paragraph of the note works as a preview
+const preview = (idea.body ?? '').split(/\n\s*\n/).find((p) => p.trim() && !p.startsWith('#'))?.replace(/[*_`>#\[\]]/g, '').trim() ?? '';
+const search = [d.title, d.status, d.tags.join(' '), projectTitle, idea.body].filter(Boolean).join(' ').toLowerCase();
+---
+<article class="card" data-item data-status={d.status} data-date={d.added.toISOString()} data-search={search}>
+  <h3><a href={url(`ideas/${idea.id}/`)}>{d.title}</a></h3>
+  <div class="meta">{fmtDate(d.added)}</div>
+  <div class="chips" style="margin:0">
+    <span class={`chip ${d.status}`}>{d.status}</span>
+    {d.tags.map((t) => <span class="chip">#{t}</span>)}
+    {d.project && <a class="chip project" href={url(`projects/${d.project}/`)}>↳ {projectTitle ?? d.project}</a>}
+  </div>
+  {preview && <p class="why">{preview.length > 220 ? preview.slice(0, 220) + '…' : preview}</p>}
+</article>

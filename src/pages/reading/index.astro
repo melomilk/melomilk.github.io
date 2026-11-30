@@ -1,0 +1,23 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+const items = await getCollection('reading');
+const themes = [...new Set(items.map((r) => r.data.theme))].sort();
+---
+<Base title="Reading list">
+  <div class="note-head">
+    <h1>On my reading list</h1>
+    <p>Papers I'm tracking but haven't written up. No summaries on purpose: once I read one properly, it moves to Papers.</p>
+  </div>
+  {themes.map((t) => (
+    <section>
+      <h2 style="font-size:1.5rem;margin-top:2rem">{t}</h2>
+      <ul class="list-plain">
+        {items.filter((r) => r.data.theme === t).map((r) => (
+          <li><a href={r.data.url}>{r.data.title}</a>{r.data.comment && <em>{r.data.comment}</em>}</li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  {!items.length && <p class="empty">Nothing queued.</p>}
+</Base>

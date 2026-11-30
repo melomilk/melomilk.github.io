@@ -1,0 +1,21 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PaperCard from '../../components/PaperCard.astro';
+import Filters from '../../components/Filters.astro';
+
+const papers = (await getCollection('papers')).sort((a, b) => +b.data.added - +a.data.added);
+const projects = await getCollection('projects');
+const projTitle = Object.fromEntries(projects.map((p) => [p.id, p.data.title]));
+const themes = [...new Set(papers.map((p) => p.data.theme))].sort();
+---
+<Base title="Papers">
+  <div class="note-head">
+    <h1>Papers</h1>
+    <p>Papers I've read closely. Each note keeps what the paper claims separate from what I think about it.</p>
+  </div>
+  <Filters values={themes} attr="theme-tag" total={papers.length} noun="papers" />
+  <div data-list>
+    {papers.map((p) => <PaperCard paper={p} projectTitle={p.data.project && projTitle[p.data.project]} />)}
+  </div>
+</Base>

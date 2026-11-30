@@ -1,0 +1,28 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { url } from '../lib';
+interface Props { paper: CollectionEntry<'papers'>; projectTitle?: string }
+const { paper, projectTitle } = Astro.props;
+const d = paper.data;
+const search = [d.title, d.authors, d.venue, d.theme, d.why, d.question, d.contributes, projectTitle, paper.body]
+  .filter(Boolean).join(' ').toLowerCase();
+---
+<article class="card" data-item data-theme-tag={d.theme} data-date={d.added.toISOString()} data-search={search}>
+  <h3><a href={url(`papers/${paper.id}/`)}>{d.title}</a></h3>
+  <div class="meta">
+    {d.authors} · {d.year}{d.venue && ` · ${d.venue}`} · <a href={d.url}>paper</a>{d.code && <> · <a href={d.code}>code</a></>}
+  </div>
+  <div class="chips" style="margin:0">
+    <span class="chip">{d.theme}</span>
+    {d.project && <a class="chip project" href={url(`projects/${d.project}/`)}>↳ {projectTitle ?? d.project}</a>}
+  </div>
+  <p class="why">{d.why}</p>
+  {(d.question || d.contributes) && (
+    <details>
+      <summary>Question and contribution</summary>
+      {d.question && <p><span class="label">The question</span>{d.question}</p>}
+      {d.contributes && <p><span class="label">What it contributes</span>{d.contributes}</p>}
+    </details>
+  )}
+  <a class="more" href={url(`papers/${paper.id}/`)}>Read the full note →</a>
+</article>

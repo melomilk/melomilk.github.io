@@ -1,0 +1,32 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { url } from '../../lib';
+
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const papers = await getCollection('papers');
+const ideas = await getCollection('ideas');
+const n = (id: string) => ({
+  papers: papers.filter((p) => p.data.project === id).length,
+  ideas: ideas.filter((i) => i.data.project === id).length,
+});
+---
+<Base title="Projects">
+  <div class="note-head">
+    <h1>Projects</h1>
+    <p>My own research threads. Each page collects the papers and ideas linked to it.</p>
+  </div>
+  <div class="grid">
+    {projects.map((p) => {
+      const c = n(p.id);
+      return (
+        <a class="card" href={url(`projects/${p.id}/`)} style="text-decoration:none">
+          <span class={`chip ${p.data.status}`}>{p.data.status}</span>
+          <h3 style="margin-top:.7rem">{p.data.title}</h3>
+          <p class="meta">{p.data.summary}</p>
+          <span class="meta">{c.papers} papers · {c.ideas} ideas</span>
+        </a>
+      );
+    })}
+  </div>
+</Base>

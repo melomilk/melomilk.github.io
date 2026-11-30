@@ -1,0 +1,21 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import IdeaCard from '../../components/IdeaCard.astro';
+import Filters from '../../components/Filters.astro';
+
+const ideas = (await getCollection('ideas')).sort((a, b) => +b.data.added - +a.data.added);
+const projects = await getCollection('projects');
+const projTitle = Object.fromEntries(projects.map((p) => [p.id, p.data.title]));
+const statuses = ['raw', 'exploring', 'project', 'dropped'].filter((s) => ideas.some((i) => i.data.status === s));
+---
+<Base title="Ideas">
+  <div class="note-head">
+    <h1>Ideas</h1>
+    <p>Research questions before they are projects. <strong>raw</strong>: just written down. <strong>exploring</strong>: reading or testing. <strong>project</strong>: became real work. <strong>dropped</strong>: kept with the reason why.</p>
+  </div>
+  <Filters values={statuses} attr="status" total={ideas.length} noun="ideas" />
+  <div data-list>
+    {ideas.map((i) => <IdeaCard idea={i} projectTitle={i.data.project && projTitle[i.data.project]} />)}
+  </div>
+</Base>

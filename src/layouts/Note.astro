@@ -1,0 +1,15 @@
+---
+import Base from './Base.astro';
+import { url } from '../lib';
+interface Props { title: string; back: { href: string; label: string }; edit?: string }
+const { title, back, edit } = Astro.props;
+---
+<Base title={title}>
+  <a class="back" href={url(back.href)}>← {back.label}</a>
+  <header class="note-head">
+    <h1>{title}</h1>
+    <slot name="meta" />
+  </header>
+  <div class="prose"><slot /></div>
+  {edit && <p class="edit"><a href={edit}>Edit this note on GitHub</a></p>}
+</Base>

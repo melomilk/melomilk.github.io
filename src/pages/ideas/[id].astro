@@ -1,0 +1,25 @@
+---
+import { getCollection, getEntry, render } from 'astro:content';
+import Note from '../../layouts/Note.astro';
+import { url, fmtDate, editLink } from '../../lib';
+
+export async function getStaticPaths() {
+  const ideas = await getCollection('ideas');
+  return ideas.map((i) => ({ params: { id: i.id }, props: { idea: i } }));
+}
+const { idea } = Astro.props;
+const d = idea.data;
+const { Content } = await render(idea);
+const project = d.project ? await getEntry('projects', d.project) : undefined;
+---
+<Note title={d.title} back={{ href: 'ideas/', label: 'All ideas' }} edit={editLink('ideas', idea.id)}>
+  <div slot="meta">
+    <div class="meta">Added {fmtDate(d.added)}</div>
+    <div class="chips" style="margin:0">
+      <span class={`chip ${d.status}`}>{d.status}</span>
+      {d.tags.map((t) => <span class="chip">#{t}</span>)}
+      {project && <a class="chip project" href={url(`projects/${project.id}/`)}>↳ {project.data.title}</a>}
+    </div>
+  </div>
+  <Content />
+</Note>

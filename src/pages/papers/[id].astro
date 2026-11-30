@@ -1,0 +1,27 @@
+---
+import { getCollection, getEntry, render } from 'astro:content';
+import Note from '../../layouts/Note.astro';
+import { url, fmtDate, editLink } from '../../lib';
+
+export async function getStaticPaths() {
+  const papers = await getCollection('papers');
+  return papers.map((p) => ({ params: { id: p.id }, props: { paper: p } }));
+}
+const { paper } = Astro.props;
+const d = paper.data;
+const { Content } = await render(paper);
+const project = d.project ? await getEntry('projects', d.project) : undefined;
+---
+<Note title={d.title} back={{ href: 'papers/', label: 'All papers' }} edit={editLink('papers', paper.id)}>
+  <div slot="meta">
+    <div class="meta">{d.authors} · {d.year}{d.venue && ` · ${d.venue}`} · <a href={d.url}>paper</a>{d.code && <> · <a href={d.code}>code</a></>} · added {fmtDate(d.added)}</div>
+    <div class="chips" style="margin:0">
+      <span class="chip">{d.theme}</span>
+      {project && <a class="chip project" href={url(`projects/${project.id}/`)}>↳ {project.data.title}</a>}
+    </div>
+  </div>
+  <p><span class="label">Why it's here</span>{d.why}</p>
+  {d.question && <p><span class="label">The question</span>{d.question}</p>}
+  {d.contributes && <p><span class="label">What it contributes</span>{d.contributes}</p>}
+  <Content />
+</Note>
