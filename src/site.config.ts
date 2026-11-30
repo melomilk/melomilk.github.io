@@ -6,5 +6,5 @@ export const SITE = {
   github: 'https://github.com/melomilk',
   // Used for the "Edit on GitHub" link on every note
   repo: 'https://github.com/melomilk/melomilk.github.io',
-  branch: 'main',
+  branch: 'master',
 };
